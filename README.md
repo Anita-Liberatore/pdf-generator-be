@@ -1,7 +1,3 @@
-Of course, here is the `README.md` file in English.
-
------
-
 # PDF Generation Service 📄
 
 This project is a **Spring Boot** microservice designed to dynamically generate PDF documents from HTML templates (processed with Thymeleaf) and JSON data.
