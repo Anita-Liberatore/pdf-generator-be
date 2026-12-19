@@ -1,61 +1,67 @@
 package org.pdfgen.pdfgeneratorbe.controller;
 
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotBlank;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.pdfgen.pdfgeneratorbe.service.PdfGenerationService;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import org.pdfgen.pdfgeneratorbe.validation.ValidTemplateName;
+import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
-import org.springframework.validation.annotation.Validated;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
 
-import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
+@Slf4j
 @RestController
 @RequestMapping("/api/pdf")
-@Validated
+@RequiredArgsConstructor
 public class PdfController {
 
-    private static final Logger log = LoggerFactory.getLogger(PdfController.class);
+    private static final String DEFAULT_FILE_NAME = "generated.pdf";
+
     private final PdfGenerationService pdfService;
 
-    public PdfController(PdfGenerationService pdfService) {
-        this.pdfService = pdfService;
-    }
-
     public record PdfRequest(
-            @NotEmpty(message = "Template name cannot be empty")
+            @NotBlank(message = "cannot be empty")
+            @ValidTemplateName
             String templateName,
             Map<String, Object> data,
             String outputFileName
     ) {}
 
     @PostMapping("/generate")
-    public ResponseEntity<byte[]> generatePdfFromApi(@Valid @RequestBody PdfRequest request) throws IOException {
-        log.info("Request generation pdf for template: {}", request.templateName());
+    public ResponseEntity<byte[]> generatePdf(@Valid @RequestBody PdfRequest request) {
+        log.info("PDF generation requested for template: {}", request.templateName());
 
-            byte[] pdfBytes = pdfService.generatePdf(request.templateName(), request.data());
+        byte[] pdfBytes = pdfService.generatePdf(request.templateName(), request.data());
+        String fileName = resolveFileName(request.outputFileName());
 
-            String fileName = (request.outputFileName() != null && !request.outputFileName().isBlank())
-                    ? request.outputFileName()
-                    : "generated.pdf";
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_PDF);
+        headers.setContentDisposition(ContentDisposition.attachment()
+                .filename(fileName, StandardCharsets.UTF_8)
+                .build());
 
-            if (!fileName.toLowerCase().endsWith(".pdf")) {
-                fileName += ".pdf";
-            }
+        log.info("PDF generated successfully: {}", fileName);
+        return ResponseEntity.ok().headers(headers).body(pdfBytes);
+    }
 
-            HttpHeaders headers = new HttpHeaders();
-            headers.setContentType(MediaType.APPLICATION_PDF);
-            headers.setContentDispositionFormData("attachment", fileName);
-
-            log.info("PDF generated with success: {}", fileName);
-            return ResponseEntity.ok()
-                    .headers(headers)
-                    .body(pdfBytes);
-
-
+    private static String resolveFileName(String requested) {
+        if (requested == null || requested.isBlank()) {
+            return DEFAULT_FILE_NAME;
+        }
+        // Keep only the file name part, in case a path was sent
+        String fileName = requested.replaceAll(".*[/\\\\]", "").trim();
+        if (fileName.isEmpty()) {
+            return DEFAULT_FILE_NAME;
+        }
+        return fileName.toLowerCase().endsWith(".pdf") ? fileName : fileName + ".pdf";
     }
 }

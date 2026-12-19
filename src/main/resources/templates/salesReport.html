@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Sales Report</title>
+    <style>
+        body { font-family: sans-serif; }
+        .report-box { max-width: 800px; margin: auto; padding: 30px; border: 1px solid #eee; }
+        table { width: 100%; border-collapse: collapse; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background-color: #f2f2f2; }
+    </style>
+</head>
+<body>
+<div class="report-box">
+    <h1 th:text="${title}">Report title</h1>
+    <p>Period: <strong th:text="${period}"></strong></p>
+
+    <hr />
+
+    <h2>Sales details</h2>
+    <table>
+        <thead>
+        <tr>
+            <th>Product</th>
+            <th>Quantity</th>
+            <th>Revenue (€)</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="sale : ${sales}">
+            <td th:text="${sale.product}">Product name</td>
+            <td th:text="${sale.quantity}">0</td>
+            <td th:text="${#numbers.formatDecimal(sale.revenue, 1, 'COMMA', 2, 'POINT')}">0.00</td>
+        </tr>
+        </tbody>
+    </table>
+</div>
+</body>
+</html>
