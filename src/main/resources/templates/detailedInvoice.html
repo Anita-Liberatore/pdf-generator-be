@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8"/>
+    <title th:text="|${document.type} ${document.number}|">Invoice</title>
+    <style>
+        /* ---------- Page setup (CSS Paged Media, supported by Flying Saucer) ---------- */
+        @page {
+            size: A4;
+            margin: 14mm 14mm 22mm 14mm;
+            @bottom-left { content: element(footer); }
+            @bottom-right {
+                content: "Page " counter(page) " of " counter(pages);
+                font-family: Helvetica, Arial, sans-serif;
+                font-size: 7.5pt;
+                color: #7a8a90;
+            }
+        }
+
+        body { font-family: Helvetica, Arial, sans-serif; font-size: 8.8pt; color: #1f2d33; margin: 0; }
+        table { border-collapse: collapse; width: 100%; }
+        td, th { vertical-align: top; }
+
+        .muted { color: #6b7c83; }
+        .small { font-size: 7.6pt; }
+        .right { text-align: right; }
+        .nowrap { white-space: nowrap; }
+
+        /* Running footer: repeated at the bottom of every page */
+        #footer { position: running(footer); font-size: 7.5pt; color: #7a8a90; }
+
+        /* ---------- Header ---------- */
+        .header td { padding: 0; }
+        .header td.brand { padding-left: 12px; }
+        .logo { width: 58px; height: 58px; }
+        .brand-name { font-size: 17pt; font-weight: bold; color: #0f4c5c; letter-spacing: 0.3px; }
+        .brand-tagline { font-size: 7.8pt; color: #f5a623; font-weight: bold; text-transform: uppercase; letter-spacing: 1.2px; margin-bottom: 4px; }
+        .doc-type { font-size: 22pt; font-weight: bold; color: #0f4c5c; text-transform: uppercase; letter-spacing: 1px; }
+        .doc-number { font-size: 10.5pt; margin-top: 2px; }
+
+        .badge { display: inline-block; margin-top: 6px; padding: 3px 9px; border-radius: 9px; font-size: 7.5pt; font-weight: bold; letter-spacing: 0.8px; text-transform: uppercase; }
+        .badge-unpaid { background-color: #fdf1dc; color: #a86a00; border: 1px solid #f5c26b; }
+        .badge-paid { background-color: #e3f4ea; color: #1e7a46; border: 1px solid #8fd1aa; }
+
+        .accent-bar { height: 4px; background-color: #0f4c5c; margin-top: 12px; }
+        .accent-bar-amber { height: 4px; width: 90px; background-color: #f5a623; }
+
+        /* ---------- Info boxes ---------- */
+        .boxes { margin-top: 14px; }
+        .box { border: 1px solid #d9e3e6; border-radius: 4px; padding: 9px 11px; }
+        .box-title { font-size: 7.2pt; font-weight: bold; color: #1f7a8c; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 5px; }
+        .box-strong { font-size: 10pt; font-weight: bold; margin-bottom: 2px; }
+        .kv td { padding: 1.5px 0; }
+        .kv td.k { color: #6b7c83; width: 42%; }
+        .kv td.v { font-weight: bold; }
+
+        /* ---------- Items table ---------- */
+        .items { margin-top: 16px; -fs-table-paginate: paginate; }
+        .items thead th {
+            background-color: #0f4c5c; color: #ffffff; font-size: 7.4pt; font-weight: bold;
+            text-transform: uppercase; letter-spacing: 0.6px; padding: 6px; text-align: left;
+        }
+        .items thead th.right { text-align: right; }
+        .items tbody td { padding: 6px; border-bottom: 1px solid #e4ecee; }
+        .items tbody tr { page-break-inside: avoid; }
+        .items tbody tr.alt td { background-color: #f5f9fa; }
+        .items .code { font-family: Courier, monospace; font-size: 7.2pt; color: #4b5d63; white-space: nowrap; }
+        .items .desc { font-weight: bold; }
+        .items .details { font-size: 7.6pt; color: #6b7c83; margin-top: 1px; }
+        .discount { color: #c0392b; }
+
+        /* ---------- Summary ---------- */
+        .summary { margin-top: 14px; page-break-inside: avoid; }
+        .vat-table th { font-size: 7.2pt; color: #1f7a8c; text-transform: uppercase; letter-spacing: 0.8px; text-align: right; padding: 4px 6px; border-bottom: 1.5px solid #1f7a8c; }
+        .vat-table th.first { text-align: left; }
+        .vat-table td { padding: 4px 6px; border-bottom: 1px solid #e4ecee; text-align: right; }
+        .vat-table td.first { text-align: left; }
+
+        .totals td { padding: 4px 8px; }
+        .totals td.label { color: #4b5d63; }
+        .totals td.amount { text-align: right; font-weight: bold; }
+        .totals tr.grand td { background-color: #0f4c5c; color: #ffffff; font-size: 11.5pt; padding: 8px; }
+        .totals tr.grand td.label { color: #ffffff; }
+
+        /* ---------- Payment and notes ---------- */
+        .payment { margin-top: 16px; page-break-inside: avoid; }
+        .iban { font-family: Courier, monospace; font-size: 10pt; font-weight: bold; letter-spacing: 0.6px; color: #0f4c5c; }
+        .notes { margin-top: 12px; padding: 8px 11px; background-color: #fbf7ef; border-left: 3px solid #f5a623; font-size: 8pt; page-break-inside: avoid; }
+        .thanks { margin-top: 18px; text-align: center; color: #1f7a8c; font-weight: bold; font-size: 9.5pt; }
+    </style>
+</head>
+<body>
+
+<!-- Running footer (must come before the content) -->
+<div id="footer">
+    <span th:text="${seller.name}">Company</span>
+    · VAT <span th:text="${seller.vatNumber}">00000000000</span>
+    · <span th:text="${seller.address}">Street</span>, <span th:text="${seller.postalCode}">00000</span>
+    <span th:text="${seller.city}">City</span> (<span th:text="${seller.province}">XX</span>)
+</div>
+
+<!-- ======================= HEADER ======================= -->
+<table class="header">
+    <tr>
+        <td style="width: 58px;">
+            <img class="logo" th:src="${seller['logo'] ?: 'images/logo.png'}" src="images/logo.png" alt="Logo"/>
+        </td>
+        <td class="brand">
+            <div class="brand-name" th:text="${seller.name}">Company Ltd</div>
+            <div class="brand-tagline" th:if="${seller['tagline']}" th:text="${seller['tagline']}">Tagline</div>
+            <div class="small muted">
+                <span th:text="${seller.address}">Street</span> ·
+                <span th:text="${seller.postalCode}">00000</span> <span th:text="${seller.city}">City</span>
+                (<span th:text="${seller.province}">XX</span>)
+            </div>
+            <div class="small muted">
+                VAT <span th:text="${seller.vatNumber}">00000000000</span>
+                <th:block th:if="${seller['taxCode']}"> · Tax code <span th:text="${seller['taxCode']}">TC</span></th:block>
+            </div>
+            <div class="small muted">
+                <th:block th:if="${seller['phone']}"><span th:text="${seller['phone']}">phone</span> · </th:block>
+                <span th:text="${seller.email}">email</span>
+                <th:block th:if="${seller['website']}"> · <span th:text="${seller['website']}">website</span></th:block>
+            </div>
+        </td>
+        <td class="right" style="width: 200px;">
+            <div class="doc-type" th:text="${document.type}">Invoice</div>
+            <div class="doc-number">No. <strong th:text="${document.number}">0000</strong></div>
+            <div class="muted small">issued <span th:text="${document.issueDate}">Jan 1, 2025</span></div>
+            <div th:with="paid=${document['status'] == 'PAID'}">
+                <span class="badge" th:classappend="${paid} ? 'badge-paid' : 'badge-unpaid'"
+                      th:text="${paid} ? 'Paid' : 'Unpaid'">Unpaid</span>
+            </div>
+        </td>
+    </tr>
+</table>
+<div class="accent-bar"></div>
+<div class="accent-bar-amber"></div>
+
+<!-- ======================= CUSTOMER AND DOCUMENT DATA ======================= -->
+<table class="boxes">
+    <tr>
+        <td style="width: 50%; padding-right: 6px;">
+            <div class="box">
+                <div class="box-title">Bill to</div>
+                <div class="box-strong" th:text="${customer.name}">Customer Inc.</div>
+                <div th:if="${customer['attention']}" class="muted">Attn. <span th:text="${customer['attention']}">Contact</span></div>
+                <div th:text="${customer.address}">Street</div>
+                <div>
+                    <span th:text="${customer.postalCode}">00000</span> <span th:text="${customer.city}">City</span>
+                    (<span th:text="${customer.province}">XX</span>)
+                </div>
+                <table class="kv" style="margin-top: 5px;">
+                    <tr><td class="k">VAT number</td><td class="v" th:text="${customer.vatNumber}">00000000000</td></tr>
+                    <tr th:if="${customer['sdiCode']}"><td class="k">SDI code</td><td class="v" th:text="${customer['sdiCode']}">XXXXXXX</td></tr>
+                    <tr th:if="${customer['pec']}"><td class="k">PEC</td><td class="v" th:text="${customer['pec']}">pec</td></tr>
+                </table>
+            </div>
+        </td>
+        <td style="width: 50%; padding-left: 6px;">
+            <div class="box">
+                <div class="box-title">Invoice details</div>
+                <table class="kv">
+                    <tr><td class="k">Number</td><td class="v" th:text="${document.number}">0000</td></tr>
+                    <tr><td class="k">Issue date</td><td class="v" th:text="${document.issueDate}">Jan 1, 2025</td></tr>
+                    <tr><td class="k">Due date</td><td class="v" th:text="${document.dueDate}">Jan 31, 2025</td></tr>
+                    <tr th:if="${document['purchaseOrder']}"><td class="k">Purchase order</td><td class="v" th:text="${document['purchaseOrder']}">PO</td></tr>
+                    <tr th:if="${document['project']}"><td class="k">Project</td><td class="v" th:text="${document['project']}">Project</td></tr>
+                    <tr><td class="k">Payment method</td><td class="v" th:text="${payment.method}">Bank transfer</td></tr>
+                </table>
+            </div>
+        </td>
+    </tr>
+</table>
+
+<!-- ======================= ITEMS ======================= -->
+<table class="items">
+    <thead>
+    <tr>
+        <th style="width: 18px;">#</th>
+        <th style="width: 70px;">Code</th>
+        <th>Description</th>
+        <th class="right" style="width: 36px;">Qty</th>
+        <th style="width: 34px;">Unit</th>
+        <th class="right" style="width: 62px;">Price</th>
+        <th class="right" style="width: 50px;">Discount</th>
+        <th class="right" style="width: 30px;">VAT</th>
+        <th class="right" style="width: 72px;">Amount</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="item, stat : ${items}"
+        th:classappend="${stat.odd} ? '' : 'alt'"
+        th:with="discount=${item['discount'] ?: 0},
+                 amount=${item.quantity * item.unitPrice * (1 - discount / 100.0)}">
+        <td class="muted" th:text="${stat.count}">1</td>
+        <td class="code" th:text="${item['code']}">CODE</td>
+        <td>
+            <div class="desc" th:text="${item.description}">Description</div>
+            <div class="details" th:if="${item['details']}" th:text="${item['details']}">Details</div>
+        </td>
+        <td class="right" th:text="${#numbers.formatDecimal(item.quantity, 1, 'COMMA', 0, 'POINT')}">1</td>
+        <td class="muted" th:text="${item['unit'] ?: 'pcs'}">pcs</td>
+        <td class="right nowrap" th:text="|€ ${#numbers.formatDecimal(item.unitPrice, 1, 'COMMA', 2, 'POINT')}|">€ 0.00</td>
+        <td class="right">
+            <span th:if="${discount > 0}" class="discount" th:text="|-${#numbers.formatInteger(discount, 1)}%|">-0%</span>
+            <span th:unless="${discount > 0}" class="muted">—</span>
+        </td>
+        <td class="right" th:text="|${#numbers.formatInteger(item.vatRate, 1)}%|">22%</td>
+        <td class="right nowrap" style="font-weight: bold;"
+            th:text="|€ ${#numbers.formatDecimal(amount, 1, 'COMMA', 2, 'POINT')}|">€ 0.00</td>
+    </tr>
+    </tbody>
+</table>
+
+<!-- ======================= SUMMARY (computed from the items) ======================= -->
+<table class="summary"
+       th:with="taxableTotal=${#aggregates.sum(items.![quantity * unitPrice * (1 - (#this['discount'] ?: 0) / 100.0)])},
+                vatTotal=${#aggregates.sum(items.![quantity * unitPrice * (1 - (#this['discount'] ?: 0) / 100.0) * vatRate / 100.0])},
+                grandTotal=${taxableTotal + vatTotal}">
+    <tr>
+        <!-- VAT breakdown by rate -->
+        <td style="width: 56%; padding-right: 14px;">
+            <table class="vat-table">
+                <thead>
+                <tr>
+                    <th class="first">VAT summary</th>
+                    <th>Taxable</th>
+                    <th>VAT</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="rate : ${#lists.sort(#lists.toList(#sets.toSet(items.![vatRate * 1.0])))}"
+                    th:with="rateItems=${items.?[vatRate == __${rate}__]},
+                             rateTaxable=${#aggregates.sum(rateItems.![quantity * unitPrice * (1 - (#this['discount'] ?: 0) / 100.0)])}">
+                    <td class="first" th:text="|VAT ${#numbers.formatInteger(rate, 1)}%|">VAT 22%</td>
+                    <td th:text="|€ ${#numbers.formatDecimal(rateTaxable, 1, 'COMMA', 2, 'POINT')}|">€ 0.00</td>
+                    <td th:text="|€ ${#numbers.formatDecimal(rateTaxable * rate / 100.0, 1, 'COMMA', 2, 'POINT')}|">€ 0.00</td>
+                </tr>
+                </tbody>
+            </table>
+        </td>
+        <!-- Totals -->
+        <td style="width: 44%;">
+            <table class="totals">
+                <tr>
+                    <td class="label">Taxable amount</td>
+                    <td class="amount" th:text="|€ ${#numbers.formatDecimal(taxableTotal, 1, 'COMMA', 2, 'POINT')}|">€ 0.00</td>
+                </tr>
+                <tr>
+                    <td class="label">Total VAT</td>
+                    <td class="amount" th:text="|€ ${#numbers.formatDecimal(vatTotal, 1, 'COMMA', 2, 'POINT')}|">€ 0.00</td>
+                </tr>
+                <tr class="grand">
+                    <td class="label">Total due</td>
+                    <td class="amount" th:text="|€ ${#numbers.formatDecimal(grandTotal, 1, 'COMMA', 2, 'POINT')}|">€ 0.00</td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+</table>
+
+<!-- ======================= PAYMENT ======================= -->
+<table class="payment">
+    <tr>
+        <td>
+            <div class="box">
+                <div class="box-title">Payment details</div>
+                <table>
+                    <tr>
+                        <td style="width: 60%;">
+                            <div class="muted small">IBAN</div>
+                            <div class="iban" th:text="${payment['iban']}">IT00 X000 0000 0000 0000 0000 000</div>
+                            <div class="small" style="margin-top: 3px;">
+                                <span th:text="${payment['bank']}">Bank</span>
+                                <th:block th:if="${payment['bic']}"> · BIC <strong th:text="${payment['bic']}">BIC</strong></th:block>
+                            </div>
+                        </td>
+                        <td style="width: 40%;">
+                            <div class="muted small">Payment reference</div>
+                            <div style="font-weight: bold;"
+                                 th:text="${payment['reference'] ?: (document.type + ' no. ' + document.number)}">Reference</div>
+                            <div class="muted small" style="margin-top: 4px;">Due date</div>
+                            <div style="font-weight: bold;" th:text="${document.dueDate}">Jan 31, 2025</div>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </td>
+    </tr>
+</table>
+
+<div class="notes" th:if="${notes != null and !#lists.isEmpty(notes)}">
+    <div class="box-title" style="color: #a86a00;">Notes</div>
+    <div th:each="note : ${notes}" th:text="|• ${note}|">• Note</div>
+</div>
+
+<div class="thanks" th:text="${seller['thankYouMessage'] ?: 'Thank you for your business!'}">Thank you for your business!</div>
+
+</body>
+</html>

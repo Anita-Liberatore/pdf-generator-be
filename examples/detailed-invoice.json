@@ -1,0 +1,116 @@
+{
+  "templateName": "detailedInvoice",
+  "outputFileName": "invoice-2025-0142.pdf",
+  "data": {
+    "seller": {
+      "name": "Nordlume S.r.l.",
+      "tagline": "Lighting design & installations",
+      "address": "Via dei Mille 18",
+      "postalCode": "20121",
+      "city": "Milan",
+      "province": "MI",
+      "vatNumber": "IT01234567890",
+      "taxCode": "01234567890",
+      "phone": "+39 02 1234 5678",
+      "email": "billing@nordlume.example",
+      "website": "www.nordlume.example"
+    },
+    "customer": {
+      "name": "Atelier Brera S.p.A.",
+      "attention": "Purchasing Department",
+      "address": "Corso Garibaldi 72",
+      "postalCode": "20121",
+      "city": "Milan",
+      "province": "MI",
+      "vatNumber": "IT09876543210",
+      "sdiCode": "M5UXCR1",
+      "pec": "atelierbrera@pec.example"
+    },
+    "document": {
+      "type": "Invoice",
+      "number": "2025/0142",
+      "issueDate": "Oct 15, 2025",
+      "dueDate": "Nov 14, 2025",
+      "status": "UNPAID",
+      "purchaseOrder": "PO-88213 (Oct 2, 2025)",
+      "project": "Corso Garibaldi showroom"
+    },
+    "items": [
+      {
+        "code": "PRJ-ILL-01",
+        "description": "Lighting design project",
+        "details": "Study, calculations and renderings for a 420 m² showroom",
+        "quantity": 1,
+        "unit": "lot",
+        "unitPrice": 1800.00,
+        "vatRate": 22
+      },
+      {
+        "code": "FL-30-BK",
+        "description": "30W LED track spotlight",
+        "details": "3000K, CRI 95, matte black finish",
+        "quantity": 24,
+        "unit": "pcs",
+        "unitPrice": 89.50,
+        "discount": 10,
+        "vatRate": 22
+      },
+      {
+        "code": "SL-24-40",
+        "description": "24V 4000K LED strip",
+        "details": "5 m roll, IP20",
+        "quantity": 12,
+        "unit": "pcs",
+        "unitPrice": 46.00,
+        "vatRate": 22
+      },
+      {
+        "code": "DR-150-D",
+        "description": "150W dimmable DALI driver",
+        "quantity": 6,
+        "unit": "pcs",
+        "unitPrice": 128.00,
+        "discount": 5,
+        "vatRate": 22
+      },
+      {
+        "code": "MAN-INST",
+        "description": "Installation and wiring",
+        "details": "2 technicians, Oct 8-9, 2025",
+        "quantity": 16,
+        "unit": "h",
+        "unitPrice": 45.00,
+        "vatRate": 22
+      },
+      {
+        "code": "MAN-ORD",
+        "description": "Routine system maintenance",
+        "details": "Caretaker apartment (residential use)",
+        "quantity": 1,
+        "unit": "lot",
+        "unitPrice": 320.00,
+        "vatRate": 10
+      },
+      {
+        "code": "PUB-MAN",
+        "description": "Printed technical manual",
+        "quantity": 2,
+        "unit": "pcs",
+        "unitPrice": 25.00,
+        "vatRate": 4
+      }
+    ],
+    "payment": {
+      "method": "Bank transfer",
+      "iban": "IT60 X054 2811 1010 0000 0123 456",
+      "bank": "Example Bank S.p.A. - Milan Central Branch",
+      "bic": "BEXAITMMXXX",
+      "reference": "Invoice 2025/0142"
+    },
+    "notes": [
+      "5-year warranty on fixtures and drivers, starting from the installation date.",
+      "Late payments are subject to statutory interest under Legislative Decree 231/2002.",
+      "This is a courtesy copy: the electronic invoice is sent through the SDI exchange system."
+    ]
+  }
+}
